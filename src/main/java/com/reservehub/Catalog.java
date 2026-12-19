@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "Bearer")
 @RestController
 @RequestMapping("/api/v1")
 class Catalog {

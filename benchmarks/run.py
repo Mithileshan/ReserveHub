@@ -122,6 +122,19 @@ def main():
         expected=401,
     )
     id, slot = room(admin, "Atlas Studio", 3)
+    meta = "resources/" + id
+    assert api(meta, user).headers["X-Cache"] == "miss"
+    assert api(meta, user, node=1).headers["X-Cache"] == "hit"
+    api(
+        "admin/resources/" + id + "/slots",
+        admin,
+        dict(starts="2020-01-01T00:00:00Z", ends="2019-01-01T00:00:00Z"),
+        400,
+    )
+    api("admin/resources/" + id, admin, dict(active=False), method="PATCH")
+    book(user, slot, expected=409)
+    api("admin/resources/" + id, admin, dict(active=True), method="PATCH")
+    assert api(meta, user, node=1).headers["X-Cache"] == "miss"
     url = "resources/" + id + "/availability"
     assert api(url, user).headers["X-Cache"] == "miss"
     assert api(url, user, node=1).headers["X-Cache"] == "hit"
