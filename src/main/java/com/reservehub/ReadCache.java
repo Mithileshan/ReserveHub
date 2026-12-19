@@ -1,6 +1,5 @@
 package com.reservehub;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.UUID;
@@ -10,6 +9,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.*;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class ReadCache {
@@ -45,7 +45,7 @@ class ReadCache {
     String body;
     try {
       body = json.writeValueAsString(query.get());
-    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+    } catch (tools.jackson.core.JacksonException e) {
       throw new IllegalStateException(e);
     }
     if (outcome.equals("miss"))

@@ -42,3 +42,5 @@ OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sha
 ## Dependency review
 
 The first CycloneDX and Trivy scan listed two Netty findings and two Spring Web MVC findings. The subsequent build selects Netty 4.1.142.Final. Spring Web MVC 6.2.19 remains flagged for CVE-2026-47884 and CVE-2026-47890. Review the Trivy report in the workflow evidence before any external use. A coordinated major framework upgrade requires separate compatibility testing. CI reports findings without blocking the verification job. No exploitability assessment was performed.
+
+Earlier Spring 6.2.19 observations are historical. Boot 4.1.4 moves MVC to 7.0.12. JUnit now races two independent PostgreSQL transactions at capacity one. Python exercises the API across both replicas including synchronized cancellation, cache loss and final SQL reconciliation. Compare fresh and cached timings per series without assuming a speedup.

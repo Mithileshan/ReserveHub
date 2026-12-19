@@ -150,12 +150,23 @@ def main():
     api(path + "/cancel", users[1], {}, 403)
     api("admin/resources/" + id, admin, dict(active=False), 409, method="PATCH")
 
+    cancellation_gate = threading.Barrier(32, timeout=25)
+
     def cancel(i):
+        cancellation_gate.wait()
         assert api(path + "/cancel", user, {}, node=i).json()["status"] == "CANCELLED"
         return "ok"
 
     rows = [measure("cancel one booking", 32, 32, cancel)]
     check(slot, 0)
+    assert (
+        int(
+            sql(
+                f"select count(*) from history where reservation='{reservation}' and status='CANCELLED'"
+            )
+        )
+        == 1
+    )
     assert [h["status"] for h in api(path, user).json()["history"]] == [
         "CONFIRMED",
         "CANCELLED",

@@ -31,6 +31,12 @@ jobs:
           severity: HIGH,CRITICAL
           output: evidence/audit.txt
       - run: docker compose build app
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: reservehub:local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          output: evidence/image.txt
       - run: docker compose up --wait --wait-timeout 180
       - run: python -m benchmarks.run
       - if: failure()

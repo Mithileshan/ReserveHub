@@ -50,8 +50,12 @@ The shutdown command keeps the database volume. Never commit the generated envir
 
 ## Deployment limits
 
-This demo uses Spring Boot 3.5.16, PostgreSQL 17 and Redis 7.4. Rotating the signing key invalidates all access tokens. Keep the compose network private. Resource-level serialization simplifies capacity edits but can limit throughput across unrelated slots in the same room. Future work includes rate limiting, per-slot policy versions and independently managed signing keys. Review the [security findings](docs/verification.md) before exposing any service.
+This demo uses Spring Boot 4.1.4, PostgreSQL 17 and Redis 7.4. Rotating the signing key invalidates all access tokens. Keep the compose network private. Resource-level serialization simplifies capacity edits but can limit throughput across unrelated slots in the same room. Future work includes rate limiting, per-slot policy versions and independently managed signing keys. Review the [security findings](docs/verification.md) before exposing any service.
 
 ## Measured results
 
 Five JUnit tests and one Compose acceptance suite passed. In 100 simultaneous requests, capacity one yielded one booking and 99 conflicts. Capacity ten yielded ten bookings and 90 conflicts. With Redis stopped the capacity-one result repeated. SQL found zero mismatches. At eight clients the two 36-request booking runs measured 205.57 and 220.37 operations/s. See the report for sample sizes and limitations.
+
+## Corrective release
+
+The coordinated Boot 4.1.4 migration uses Spring Framework 7.0.12, Jackson 3, explicit Flyway auto-configuration, springdoc 3.1.1 and Testcontainers 2. The [Spring XSLT advisory](https://spring.io/security/cve-2026-47884/) and [SSE fragment advisory](https://spring.io/security/cve-2026-47890/) cover 6.2.19 and 7.0.x through 7.0.8. Earlier dependency reports describe the previous build. Each Linux verification workflow deploys an ephemeral Compose environment, checks readiness, runs the Python acceptance workloads and tears it down. Download evidence for the current SBOM, dependency scan, application image scan and measurements. The checked-in benchmarks/results.json remains historical. Scans are informational. No external production deployment is performed.
