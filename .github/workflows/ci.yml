@@ -1,0 +1,46 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - run: python scripts/setup.py
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+      - run: pip install -r requirements.lock
+      - run: ./mvnw -B -ntp clean spotless:check verify
+      - if: always()
+        run: mkdir -p evidence && cp target/surefire-reports/TEST-*.xml evidence/
+      - run: |
+          ./mvnw -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom
+          cp target/bom.json evidence/
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: sbom
+          scan-ref: target/bom.json
+          severity: HIGH,CRITICAL
+          output: evidence/audit.txt
+      - run: docker compose build app
+      - run: docker compose up --wait --wait-timeout 180
+      - run: python -m benchmarks.run
+      - if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=100 | grep -E 'ERROR|Exception|Caused by|WARN' | cut -c1-800 || true
+      - if: always()
+        run: docker compose down --volumes
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: evidence
+          path: evidence/

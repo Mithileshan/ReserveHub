@@ -1,0 +1,47 @@
+x-app: &app
+  image: reservehub:local
+  environment:
+    DB_URL: jdbc:postgresql://db:5432/postgres
+    DB_USER: postgres
+    DB_PASSWORD: ${DB_PASSWORD:?}
+    JWT_SECRET: ${JWT_SECRET:?}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+    CACHE_HOST: cache
+    CACHE_SECONDS: ${CACHE_SECONDS:-30}
+    HOLD_SECONDS: ${HOLD_SECONDS:-15}
+    LEAD_SECONDS: ${LEAD_SECONDS:-0}
+    TOKEN_SECONDS: ${TOKEN_SECONDS:-1800}
+  depends_on:
+    db: {condition: service_healthy}
+    cache: {condition: service_started}
+  healthcheck:
+    test: ["CMD-SHELL","curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
+    interval: 4s
+    timeout: 3s
+    retries: 40
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres"]
+      interval: 3s
+      retries: 30
+  cache:
+    image: redis:7.4-alpine
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 30
+  app:
+    <<: *app
+    build: .
+    ports: ["127.0.0.1:18300:8080"]
+  second:
+    <<: *app
+    ports: ["127.0.0.1:18301:8080"]
+volumes:
+  data: {}

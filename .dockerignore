@@ -1,0 +1,8 @@
+.env
+.git
+evidence
+.venv
+docs
+**/target
+target
+.idea
