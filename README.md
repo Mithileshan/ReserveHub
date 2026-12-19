@@ -54,7 +54,7 @@ This demo uses Spring Boot 4.1.4, PostgreSQL 17 and Redis 7.4. Rotating the sign
 
 ## Measured results
 
-Five JUnit tests and one Compose acceptance suite passed. In 100 simultaneous requests, capacity one yielded one booking and 99 conflicts. Capacity ten yielded ten bookings and 90 conflicts. With Redis stopped the capacity-one result repeated. SQL found zero mismatches. At eight clients the two 36-request booking runs measured 205.57 and 220.37 operations/s. See the report for sample sizes and limitations.
+The JUnit suite has eleven tests (authorization, PostgreSQL capacity constraints and Redis cache behavior) and one Compose acceptance suite. In 100 simultaneous requests, capacity one yielded one booking and 99 conflicts. Capacity ten yielded ten bookings and 90 conflicts. With Redis stopped the capacity-one result repeated. SQL found zero mismatches. At eight clients the two 36-request booking runs measured 205.57 and 220.37 operations/s. See the report for sample sizes and limitations.
 
 ## Corrective release
 
