@@ -65,6 +65,9 @@ def reset_window(seconds):
 
 def main():
     wait_ready()
+    # Clear counters left by the earlier benchmark (which runs with high limits and a
+    # 60-second window) so the short verification windows start from a clean state.
+    os.system("docker compose exec -T cache redis-cli FLUSHALL >/dev/null 2>&1")
     reset_window(AUTH_WINDOW)
     nonce = uuid.uuid4().hex[:8]
     password = secrets.token_hex(18)
