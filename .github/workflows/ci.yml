@@ -39,6 +39,15 @@ jobs:
           output: evidence/image.txt
       - run: docker compose up --wait --wait-timeout 180
       - run: python -m benchmarks.run
+      - name: Verify rate limiting on both replicas
+        env:
+          RATE_LIMIT_AUTH_REQUESTS: "6"
+          RATE_LIMIT_AUTH_WINDOW_SECONDS: "3"
+          RATE_LIMIT_USER_REQUESTS: "3"
+          RATE_LIMIT_USER_WINDOW_SECONDS: "3"
+        run: |
+          docker compose up -d --force-recreate app second
+          python -m benchmarks.rate_limit
       - if: failure()
         run: |
           docker compose ps -a

@@ -17,7 +17,15 @@ flowchart LR
 
 Spring Security validates signed, expiring JWTs. Accounts use BCrypt and Spring Data JPA. The Java 17 service uses explicit JDBC inside Spring transactions for conditional capacity updates. A partial unique index protects capacity-one slots and a counter check protects larger slots. Idempotency keys belong to an authenticated account. Redis entries include a database revision so a late cache fill cannot restore an old value to the current key.
 
-Under src/main/java/com/reservehub, Security.java handles authentication, Catalog.java manages sessions, Bookings.java handles reservation and expiry transactions, and ReadCache.java implements post-commit invalidation. Flyway owns the schema under src/main/resources/db/migration. The static dashboard ships with both replicas. See the [transaction, caching and deployment guide](docs/operations.md).
+Under src/main/java/com/reservehub, Security.java handles authentication, Catalog.java manages sessions, Bookings.java handles reservation and expiry transactions, ReadCache.java implements post-commit invalidation, and RateLimit.java enforces request limits. Flyway owns the schema under src/main/resources/db/migration. The static dashboard ships with both replicas. See the [transaction, caching, rate limiting and deployment guide](docs/operations.md).
+
+## Rate limiting
+
+Requests to `/api/v1/auth/**` are limited per client IP (default 10 requests per 60 seconds). Authenticated requests to `/api/v1/reservations/**` and `/api/v1/resources/**` are limited per authenticated user ID from the validated JWT (default 120 requests per 60 seconds). An allowed request continues to booking code without changing reservation semantics. A limited request receives HTTP 429 with a JSON body and a `Retry-After` header in seconds. Allowed responses include `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+
+Limits and windows are configurable with `RATE_LIMIT_AUTH_REQUESTS`, `RATE_LIMIT_AUTH_WINDOW_SECONDS`, `RATE_LIMIT_USER_REQUESTS`, `RATE_LIMIT_USER_WINDOW_SECONDS` and `RATE_LIMIT_ENABLED`. Counters are kept in Redis with an atomic Lua increment and expiry, so both replicas share one fixed window. If Redis fails, each replica falls back to a bounded local window (`RATE_LIMIT_LOCAL_MAX_KEYS`, default 10000). Expired entries are removed and the entry closest to expiry is evicted when the bound is reached. Limiter failures never block booking correctness; the database still owns capacity. Counters `reservation.rate_limit.requests`, `reservation.rate_limit.rejected` and `reservation.rate_limit.failures` are exposed through Actuator metrics with bounded scope tags.
+
+`X-Forwarded-For` is ignored by default. Set `RATE_LIMIT_TRUSTED_PROXIES` to a comma-separated list of exact addresses or IPv4 CIDR ranges to trust that header only when the direct peer is in the list. The Compose benchmark sets high limits so the 100-client capacity tests are not limited; CI recreates the replicas with small limits and short windows to run the dedicated two-replica limiter check.
 
 ## Run the isolated demo
 
@@ -50,11 +58,11 @@ The shutdown command keeps the database volume. Never commit the generated envir
 
 ## Deployment limits
 
-This demo uses Spring Boot 4.1.4, PostgreSQL 17 and Redis 7.4. Rotating the signing key invalidates all access tokens. Keep the compose network private. Resource-level serialization simplifies capacity edits but can limit throughput across unrelated slots in the same room. Future work includes rate limiting, per-slot policy versions and independently managed signing keys. Review the [security findings](docs/verification.md) before exposing any service.
+This demo uses Spring Boot 4.1.4, PostgreSQL 17 and Redis 7.4. Rotating the signing key invalidates all access tokens. Keep the compose network private. Resource-level serialization simplifies capacity edits but can limit throughput across unrelated slots in the same room. Rate limiting uses Redis for shared windows and bounded per-replica fallback during outages. Future work includes per-slot policy versions and independently managed signing keys. Review the [security findings](docs/verification.md) before exposing any service.
 
 ## Measured results
 
-The JUnit suite has eleven tests (authorization, PostgreSQL capacity constraints and Redis cache behavior) and one Compose acceptance suite. In 100 simultaneous requests, capacity one yielded one booking and 99 conflicts. Capacity ten yielded ten bookings and 90 conflicts. With Redis stopped the capacity-one result repeated. SQL found zero mismatches. At eight clients the two 36-request booking runs measured 205.57 and 220.37 operations/s. See the report for sample sizes and limitations.
+The JUnit suite has nineteen tests (authorization, PostgreSQL capacity constraints, Redis cache behavior and request rate limiting) and one Compose acceptance suite, plus a two-replica rate-limit verification script. In 100 simultaneous requests, capacity one yielded one booking and 99 conflicts. Capacity ten yielded ten bookings and 90 conflicts. With Redis stopped the capacity-one result repeated. SQL found zero mismatches. At eight clients the two 36-request booking runs measured 205.57 and 220.37 operations/s. See the report for sample sizes and limitations.
 
 ## Corrective release
 

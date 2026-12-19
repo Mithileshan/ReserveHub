@@ -11,6 +11,16 @@ x-app: &app
     HOLD_SECONDS: ${HOLD_SECONDS:-15}
     LEAD_SECONDS: ${LEAD_SECONDS:-0}
     TOKEN_SECONDS: ${TOKEN_SECONDS:-1800}
+    # Benchmark defaults are high so the concurrency suite is not limited.
+    # Production-style defaults live in application.properties; CI overrides
+    # these values for the dedicated rate-limiting check.
+    RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+    RATE_LIMIT_AUTH_REQUESTS: ${RATE_LIMIT_AUTH_REQUESTS:-100000}
+    RATE_LIMIT_AUTH_WINDOW_SECONDS: ${RATE_LIMIT_AUTH_WINDOW_SECONDS:-60}
+    RATE_LIMIT_USER_REQUESTS: ${RATE_LIMIT_USER_REQUESTS:-100000}
+    RATE_LIMIT_USER_WINDOW_SECONDS: ${RATE_LIMIT_USER_WINDOW_SECONDS:-60}
+    RATE_LIMIT_LOCAL_MAX_KEYS: ${RATE_LIMIT_LOCAL_MAX_KEYS:-10000}
+    RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-}
   depends_on:
     db: {condition: service_healthy}
     cache: {condition: service_started}
